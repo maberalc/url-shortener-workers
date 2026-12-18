@@ -1,10 +1,53 @@
-import { DateTime, Str } from "chanfana";
 import { z } from "zod";
 
-export const Task = z.object({
-	name: Str({ example: "lorem" }),
-	slug: Str(),
-	description: Str({ required: false }),
-	completed: z.boolean().default(false),
-	due_date: DateTime(),
+const httpUrl = z
+	.string()
+	.url()
+	.refine((value) => {
+		const protocol = new URL(value).protocol;
+		return protocol === "http:" || protocol === "https:";
+	}, "URL must use HTTP or HTTPS");
+
+const utcDateTime = z.string().datetime({ offset: false }).refine((value) => !/\s/.test(value));
+
+export const LinkCreate = z.object({
+	url: httpUrl,
+	alias: z
+		.string()
+		.min(4, "Alias must be at least 4 characters")
+		.refine((value) => !/[^A-Za-z0-9]/.test(value), "Alias must contain only letters and digits")
+		.optional(),
+	expiresAt: utcDateTime.optional(),
 });
+
+export const LinkUpdate = z
+	.object({
+		url: httpUrl.optional(),
+		expiresAt: utcDateTime.nullable().optional(),
+	})
+	.refine((value) => value.url !== undefined || value.expiresAt !== undefined, {
+		message: "At least one of url or expiresAt must be provided",
+	});
+
+export interface LinkRecord {
+	code: string;
+	url: string;
+	expires_at: string | null;
+	created_at: string;
+	updated_at: string;
+}
+
+export interface Env {
+	LINKS_DB: D1Database;
+	LINKS_CACHE: KVNamespace;
+}
+
+export function asLink(record: LinkRecord) {
+	return {
+		code: record.code,
+		url: record.url,
+		expiresAt: record.expires_at,
+		createdAt: record.created_at,
+		updatedAt: record.updated_at,
+	};
+}
