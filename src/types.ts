@@ -36,6 +36,7 @@ export interface LinkRecord {
 	expires_at: string | null;
 	created_at: string;
 	updated_at: string;
+	visits: number;
 }
 
 export interface Env {
