@@ -30,7 +30,7 @@ export class LinkUpdateRoute extends OpenAPIRoute {
 
 	async handle(c) {
 		const { params, body } = await this.getValidatedData<typeof this.schema>();
-		const link = await updateLink(c.env, params.code, body);
+		const link = await updateLink(c.env, c.get("userId"), params.code, body);
 		if (!link) return c.json({ success: false, error: "Link not found" }, 404);
 		return c.json({ success: true, link: asLink(link) });
 	}

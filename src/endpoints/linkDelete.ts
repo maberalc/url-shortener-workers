@@ -27,7 +27,7 @@ export class LinkDeleteRoute extends OpenAPIRoute {
 
 	async handle(c) {
 		const { params } = await this.getValidatedData<typeof this.schema>();
-		const link = await deleteLink(c.env, params.code);
+		const link = await deleteLink(c.env, c.get("userId"), params.code);
 		if (!link) return c.json({ success: false, error: "Link not found" }, 404);
 		return c.json({ success: true, link: asLink(link) });
 	}

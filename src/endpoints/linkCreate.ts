@@ -34,7 +34,7 @@ export class LinkCreateRoute extends OpenAPIRoute {
 	async handle(c) {
 		const { body } = await this.getValidatedData<typeof this.schema>();
 		try {
-			const link = await createLink(c.env, body.url, body.alias, body.expiresAt);
+			const link = await createLink(c.env, c.get("userId"), body.url, body.alias, body.expiresAt);
 			if (!link) return c.json({ success: false, error: "Could not retrieve the created link" }, 500);
 			return c.json({ success: true, link: asLink(link) }, 201);
 		} catch (error) {

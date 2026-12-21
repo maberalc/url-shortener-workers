@@ -32,6 +32,7 @@ export const LinkUpdate = z
 export interface LinkRecord {
 	code: string;
 	url: string;
+	user_id: string | null;
 	expires_at: string | null;
 	created_at: string;
 	updated_at: string;
@@ -40,6 +41,8 @@ export interface LinkRecord {
 export interface Env {
 	LINKS_DB: D1Database;
 	LINKS_CACHE: KVNamespace;
+	BETTER_AUTH_SECRET: string;
+	BETTER_AUTH_URL: string;
 }
 
 export function asLink(record: LinkRecord) {
