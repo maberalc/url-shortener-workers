@@ -2,16 +2,16 @@ import type { Env, LinkRecord } from "./types";
 
 const cacheKey = (code: string) => `link:${code}`;
 
-export async function createLink(env: Env, url: string, alias?: string, expiresAt?: string) {
+export async function createLink(env: Env, userId: string, url: string, alias?: string, expiresAt?: string) {
 	const createdAt = new Date().toISOString();
 	const codesToTry = alias ? [alias] : Array.from({ length: 5 }, () => crypto.randomUUID().replaceAll("-", ""));
 
 	for (const code of codesToTry) {
 		try {
 			await env.LINKS_DB.prepare(
-				"INSERT INTO links (code, url, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+				"INSERT INTO links (code, url, user_id, expires_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
 			)
-				.bind(code, url, expiresAt ?? null, createdAt, createdAt)
+				.bind(code, url, userId, expiresAt ?? null, createdAt, createdAt)
 				.run();
 			return getLink(env, code);
 		} catch (error) {
@@ -23,40 +23,49 @@ export async function createLink(env: Env, url: string, alias?: string, expiresA
 }
 
 export async function getLink(env: Env, code: string) {
-	return env.LINKS_DB.prepare("SELECT code, url, expires_at, created_at, updated_at FROM links WHERE code = ?")
+	return env.LINKS_DB.prepare("SELECT code, url, user_id, expires_at, created_at, updated_at FROM links WHERE code = ?")
 		.bind(code)
 		.first<LinkRecord>();
 }
 
-export async function listLinks(env: Env) {
+export async function getOwnedLink(env: Env, userId: string, code: string) {
+	return env.LINKS_DB.prepare(
+		"SELECT code, url, user_id, expires_at, created_at, updated_at FROM links WHERE code = ? AND user_id = ?",
+	)
+		.bind(code, userId)
+		.first<LinkRecord>();
+}
+
+export async function listLinks(env: Env, userId: string) {
 	const result = await env.LINKS_DB.prepare(
-		"SELECT code, url, expires_at, created_at, updated_at FROM links ORDER BY created_at DESC, code COLLATE BINARY",
-	).all<LinkRecord>();
+		"SELECT code, url, user_id, expires_at, created_at, updated_at FROM links WHERE user_id = ? ORDER BY created_at DESC, code COLLATE BINARY",
+	).bind(userId).all<LinkRecord>();
 	return result.results;
 }
 
 export async function updateLink(
 	env: Env,
+	userId: string,
 	code: string,
 	changes: { url?: string; expiresAt?: string | null },
 ) {
-	const current = await getLink(env, code);
+	const current = await getOwnedLink(env, userId, code);
 	if (!current) return null;
 
 	const url = changes.url ?? current.url;
 	const expiresAt = changes.expiresAt !== undefined ? changes.expiresAt : current.expires_at;
 	const updatedAt = new Date().toISOString();
-	await env.LINKS_DB.prepare("UPDATE links SET url = ?, expires_at = ?, updated_at = ? WHERE code = ?")
-		.bind(url, expiresAt, updatedAt, code)
+	await env.LINKS_DB.prepare("UPDATE links SET url = ?, expires_at = ?, updated_at = ? WHERE code = ? AND user_id = ?")
+		.bind(url, expiresAt, updatedAt, code, userId)
 		.run();
 	await env.LINKS_CACHE.delete(cacheKey(code));
-	return getLink(env, code);
+	return getOwnedLink(env, userId, code);
 }
 
-export async function deleteLink(env: Env, code: string) {
-	const existing = await getLink(env, code);
+export async function deleteLink(env: Env, userId: string, code: string) {
+	const existing = await getOwnedLink(env, userId, code);
 	if (!existing) return null;
-	await env.LINKS_DB.prepare("DELETE FROM links WHERE code = ?").bind(code).run();
+	await env.LINKS_DB.prepare("DELETE FROM links WHERE code = ? AND user_id = ?").bind(code, userId).run();
 	await env.LINKS_CACHE.delete(cacheKey(code));
 	return existing;
 }

@@ -24,7 +24,7 @@ export class LinkListRoute extends OpenAPIRoute {
 	};
 
 	async handle(c) {
-		const links = await listLinks(c.env);
+		const links = await listLinks(c.env, c.get("userId"));
 		return c.json({ success: true, links: links.map(asLink) });
 	}
 }

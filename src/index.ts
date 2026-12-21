@@ -5,10 +5,17 @@ import { LinkDeleteRoute } from "./endpoints/linkDelete";
 import { LinkFetchRoute } from "./endpoints/linkFetch";
 import { LinkListRoute } from "./endpoints/linkList";
 import { LinkUpdateRoute } from "./endpoints/linkUpdate";
+import { createAuth } from "./auth";
+import { requireSession } from "./auth-middleware";
 import { resolveLink } from "./storage";
 import type { Env } from "./types";
 
-const app = new Hono<{ Bindings: Env }>();
+const app = new Hono<{ Bindings: Env; Variables: { userId: string } }>();
+
+app.all("/api/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
+app.use("/api/links", requireSession);
+app.use("/api/links/*", requireSession);
+
 const openapi = fromHono(app, { docs_url: "/" });
 
 openapi.get("/api/links", LinkListRoute);

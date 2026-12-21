@@ -1,7 +1,7 @@
 import { OpenAPIRoute } from "chanfana";
 import { z } from "zod";
 import { asLink } from "../types";
-import { getLink } from "../storage";
+import { getOwnedLink } from "../storage";
 
 const LinkResponse = z.object({
 	code: z.string(),
@@ -27,7 +27,7 @@ export class LinkFetchRoute extends OpenAPIRoute {
 
 	async handle(c) {
 		const { params } = await this.getValidatedData<typeof this.schema>();
-		const link = await getLink(c.env, params.code);
+		const link = await getOwnedLink(c.env, c.get("userId"), params.code);
 		if (!link) return c.json({ success: false, error: "Link not found" }, 404);
 		return c.json({ success: true, link: asLink(link) });
 	}
