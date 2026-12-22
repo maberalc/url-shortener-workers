@@ -7,7 +7,7 @@ import { LinkListRoute } from "./endpoints/linkList";
 import { LinkUpdateRoute } from "./endpoints/linkUpdate";
 import { createAuth } from "./auth";
 import { requireSession } from "./auth-middleware";
-import { resolveLink } from "./storage";
+import { incrementLinkVisits, resolveLink } from "./storage";
 import type { Env } from "./types";
 
 const app = new Hono<{ Bindings: Env; Variables: { userId: string } }>();
@@ -25,9 +25,16 @@ openapi.patch("/api/links/:code", LinkUpdateRoute);
 openapi.delete("/api/links/:code", LinkDeleteRoute);
 
 app.get("/:code", async (c) => {
-	const destination = await resolveLink(c.env, c.req.param("code"));
+	const code = c.req.param("code");
+	const destination = await resolveLink(c.env, code);
 	if (!destination) return c.json({ success: false, error: "Link not found" }, 404);
-	return c.redirect(destination, 302);
+	const response = c.redirect(destination, 302);
+	c.executionCtx.waitUntil(
+		incrementLinkVisits(c.env, code).catch(() => {
+			// Visit counts are best-effort and must not block the redirect.
+		}),
+	);
+	return response;
 });
 
 export default app;

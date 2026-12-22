@@ -23,14 +23,14 @@ export async function createLink(env: Env, userId: string, url: string, alias?: 
 }
 
 export async function getLink(env: Env, code: string) {
-	return env.LINKS_DB.prepare("SELECT code, url, user_id, expires_at, created_at, updated_at FROM links WHERE code = ?")
+	return env.LINKS_DB.prepare("SELECT code, url, user_id, expires_at, created_at, updated_at, visits FROM links WHERE code = ?")
 		.bind(code)
 		.first<LinkRecord>();
 }
 
 export async function getOwnedLink(env: Env, userId: string, code: string) {
 	return env.LINKS_DB.prepare(
-		"SELECT code, url, user_id, expires_at, created_at, updated_at FROM links WHERE code = ? AND user_id = ?",
+		"SELECT code, url, user_id, expires_at, created_at, updated_at, visits FROM links WHERE code = ? AND user_id = ?",
 	)
 		.bind(code, userId)
 		.first<LinkRecord>();
@@ -38,7 +38,7 @@ export async function getOwnedLink(env: Env, userId: string, code: string) {
 
 export async function listLinks(env: Env, userId: string) {
 	const result = await env.LINKS_DB.prepare(
-		"SELECT code, url, user_id, expires_at, created_at, updated_at FROM links WHERE user_id = ? ORDER BY created_at DESC, code COLLATE BINARY",
+		"SELECT code, url, user_id, expires_at, created_at, updated_at, visits FROM links WHERE user_id = ? ORDER BY created_at DESC, code COLLATE BINARY",
 	).bind(userId).all<LinkRecord>();
 	return result.results;
 }
@@ -89,6 +89,15 @@ export async function resolveLink(env: Env, code: string) {
 
 	await env.LINKS_CACHE.put(key, JSON.stringify({ url: record.url, expiresAt: record.expires_at }));
 	return record.url;
+}
+
+export async function incrementLinkVisits(env: Env, code: string) {
+	const now = new Date().toISOString();
+	return env.LINKS_DB.prepare(
+		"UPDATE links SET visits = visits + 1 WHERE code = ? AND (expires_at IS NULL OR julianday(expires_at) > julianday(?))",
+	)
+		.bind(code, now)
+		.run();
 }
 
 function isExpired(expiresAt: string | null) {
