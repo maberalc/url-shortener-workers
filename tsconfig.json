@@ -2,7 +2,6 @@
 	"compilerOptions": {
 		"allowJs": true,
 		"allowSyntheticDefaultImports": true,
-		"baseUrl": "src",
 		"declaration": true,
 		"sourceMap": true,
 		"esModuleInterop": true,
@@ -10,7 +9,7 @@
 		"lib": ["esnext"],
 		"listEmittedFiles": false,
 		"listFiles": false,
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
 		"noFallthroughCasesInSwitch": true,
 		"pretty": true,
 		"resolveJsonModule": true,
@@ -23,10 +22,9 @@
 		"module": "esnext",
 		"types": [
 			"@types/node",
-			"@types/service-worker-mock",
-			"@cloudflare/workers-types/2023-07-01"
+			"@types/service-worker-mock"
 		]
 	},
 	"exclude": ["node_modules", "dist", "tests"],
-	"include": ["src", "scripts"]
+	"include": ["worker-configuration.d.ts", "src", "scripts"]
 }
