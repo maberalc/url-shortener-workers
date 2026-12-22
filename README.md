@@ -8,6 +8,12 @@ This Cloudflare Worker uses Hono and Chanfana to provide a URL shortener. D1 sto
 2. Apply the schema to the local D1 database with `npx wrangler d1 migrations apply shortener --local`.
 3. Run `npm run dev` to start a local Worker.
 
+## Tests
+
+Run the complete local suite with `npm test`. Vitest runs the Worker with Cloudflare's `@cloudflare/vitest-plugin`. The integration tests use the separate `wrangler.test.jsonc` configuration, local D1 and KV bindings, and the repository migrations; they do not use the production bindings or require a deployed Worker. The suite applies migrations and creates its authentication user in the isolated test database. Install the development dependencies with `npm install` before running the suite.
+
+Run `npm run typecheck` to check the Worker types with TypeScript without emitting files.
+
 Set `BETTER_AUTH_URL` to the Worker origin (for local development, `http://localhost:8787`) and set `BETTER_AUTH_SECRET` to a random secret of at least 32 characters. Store the secret with `npx wrangler secret put BETTER_AUTH_SECRET`; configure the URL as a Wrangler variable for each environment. BetterAuth provides email and password registration and sign-in under `/api/auth/*`.
 
 Before deploying, create a D1 database and KV namespace, then replace the example identifiers in `wrangler.json` with their Cloudflare IDs. Apply the migration remotely with `npx wrangler d1 migrations apply shortener --remote`.
